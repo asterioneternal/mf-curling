@@ -1,0 +1,101 @@
+// Frostline Curling — main loop: state machine across aim, slide, scoring and the AI opponent.
+import { SHEET_W, SHEET_H, HOUSE_CX, HOUSE_CY, STONES_PER_END, STONE_R, TEAM_NAMES, RING_R } from './config.js';
+import { newMatch, deliver, nextThrower } from './world.js';
+import { stepStones } from './physics.js';
+import { draw } from './render.js';
+import { makeInput } from './input.js';
+import { stoneGrowl, brushHiss, chime } from './audio.js';
+
+const canvas = document.getElementById('ice');
+canvas.width = SHEET_W; canvas.height = SHEET_H;
+const ctx = canvas.getContext('2d');
+
+const state = {
+  m: newMatch(),
+  aim: { aimX: HOUSE_CX, aimY: HOUSE_CY, power: 0, x0: HOUSE_CX, charging: false },
+  releaseThrow: false,
+  sweepBoost: false,
+  newMatch: false,
+  settleTimer: 0,
+};
+const input = makeInput(canvas, state);
+
+function throwStone(team, aimX, power, curl) {
+  const y0 = 690;
+  const dx = HOUSE_CX - aimX;
+  const dist = 690 - HOUSE_CY;
+  // v0 ≈ distance/41 with FRICTION 0.976: 500 px (hack to the button) needs v0 ≈ 12
+  const speed = 5 + power * 10;
+  // initial velocity aimed at the target point, curl bends the path en route
+  const vy = -speed * dist / Math.hypot(dx * 1.6, dist);
+  const vx = speed * dx * 1.6 / Math.hypot(dx * 1.6, dist);
+  deliver(state.m, team, aimX, vx * 0.45 + curl * 1.2, vy, power);
+  state.m.stones[state.m.stones.length - 1].spin = curl >= 0 ? 1 : -1;
+  stoneGrowl(1 + power * 0.3);
+}
+
+function aiThink() {
+  // pick a target: draw to the button most times, guard or peel sometimes
+  const r = state.m.rng();
+  let tx = HOUSE_CX, ty = HOUSE_CY;
+  if (r < 0.18) { tx = HOUSE_CX + (state.m.rng() - 0.5) * 180; ty = HOUSE_CY - 120; }   // guard
+  else if (r < 0.30) { tx = HOUSE_CX + (state.m.rng() - 0.5) * 260; ty = HOUSE_CY + 40; } // wide corner
+  else { tx = HOUSE_CX + (state.m.rng() - 0.5) * 60; ty = HOUSE_CY + (state.m.rng() - 0.5) * 40; }
+  const power = 0.45 + state.m.rng() * 0.4;
+  const curl = (state.m.rng() - 0.5) * 1.6;
+  throwStone(1, tx, power, curl);
+}
+
+function tick(t) {
+  const m = state.m;
+  if (state.newMatch) { state.m = newMatch(); state.newMatch = false; }
+
+  if (m.phase === 'aim') {
+    state.aim.power = input.power(t);
+    if (m.thrower === 1) {
+      m.message = `${TEAM_NAMES[1]} are thinking...`;
+      if (!state.aiTimer) state.aiTimer = t;
+      if (t - state.aiTimer > 900) { state.aiTimer = 0; aiThink(); }
+    } else {
+      m.message = 'Aim with the mouse — hold to charge, release to throw';
+      if (state.releaseThrow) {
+        state.releaseThrow = false;
+        if (state.aim.power > 0.08) throwStone(0, state.aim.x0, state.aim.power, (state.aim.aimX - HOUSE_CX) / SHEET_W * 2.2);
+      }
+    }
+  }
+
+  if (m.phase === 'slide') {
+    const boosting = state.sweepBoost || m.thrower === 1;
+    const lead = m.stones.find(s => !s.settled);
+    if (lead) {
+      // brush trail follows the running stone; sweeping (boost) keeps the line bright
+      m.brush.push({ x: lead.x, y: lead.y + STONE_R + 2, at: Date.now() });
+      if (m.brush.length > 160) m.brush.shift();
+    }
+    if (!boosting) brushHiss(false);
+    const settled = stepStones(m.stones, boosting ? 1.02 : 1.0);
+    if (settled) {
+      // mark stones out of play (past the back line or off the sheet end)
+      for (const s of m.stones) if (s.y > 660 || s.y < 40) s.out = true;
+      brushHiss(false);
+      m.phase = 'between';
+      state.settleTimer = t;
+    }
+  }
+
+  if (m.phase === 'between' && t - state.settleTimer > 700) {
+    const act = nextThrower(m);
+    if (act === 'next' || act === 'aim') { state.aiTimer = 0; m.lastScored = null; }
+    if (act === 'match') chime(880); else chime(560);
+  }
+
+  draw(ctx, m, state.aim);
+  requestAnimationFrame(tick);
+}
+// small test hook: lets a play-test script drive throws, read state and step frames by hand
+window.__frost = { state, throwStone, step: safeTick, t: 0 };
+function safeTick(t) {
+  try { tick(t); } catch (err) { window.__frost.err = String(err && err.stack || err); }
+}
+requestAnimationFrame(safeTick);
