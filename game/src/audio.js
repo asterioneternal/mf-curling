@@ -43,3 +43,20 @@ export function chime(freq = 660) {
   o.connect(g).connect(ac.destination);
   o.start(); o.stop(ac.currentTime + 0.8);
 }
+
+// sharp stone-on-stone clack, volume from impact strength (0..1)
+let clackBuf = null;
+export function stoneClack(vol = 0.5) {
+  const ac = audio(); if (!ac) return;
+  if (!clackBuf) {
+    clackBuf = ac.createBuffer(1, ac.sampleRate * 0.08, ac.sampleRate);
+    const d = clackBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+  }
+  const src = ac.createBufferSource(); const g = ac.createGain(); const f = ac.createBiquadFilter();
+  src.buffer = clackBuf;
+  f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 1.4;
+  g.gain.value = Math.min(0.5, 0.06 + vol * 0.44);
+  src.connect(f).connect(g).connect(ac.destination);
+  src.start();
+}

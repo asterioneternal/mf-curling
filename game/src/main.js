@@ -4,8 +4,9 @@ import { newMatch, deliver, nextThrower } from './world.js';
 import { stepStones } from './physics.js';
 import { draw } from './render.js';
 import { makeInput } from './input.js';
-import { stoneGrowl, brushHiss, chime, audio } from './audio.js';
+import { stoneGrowl, brushHiss, chime, audio, stoneClack } from './audio.js';
 import { musicStart, musicToggle } from './music.js';
+import { hooks } from './physics.js';
 
 const canvas = document.getElementById('ice');
 canvas.width = SHEET_W; canvas.height = SHEET_H;
@@ -20,6 +21,27 @@ const state = {
   settleTimer: 0,
 };
 const input = makeInput(canvas, state);
+
+// stone collision clacks, scaled by impact strength
+hooks.onCollide = (impact) => stoneClack(impact);
+
+// H toggles the help overlay (hidden by default, so nothing changes visually unless asked)
+let helpEl = null;
+function helpToggle() {
+  if (!helpEl) {
+    helpEl = document.createElement('div');
+    helpEl.style.cssText = 'position:absolute;left:50%;top:24px;transform:translateX(-50%);z-index:9;' +
+      'background:rgba(12,24,38,.92);color:#dfeaf5;padding:14px 20px;border-radius:10px;font:13px/1.7 sans-serif;max-width:520px';
+    helpEl.innerHTML = '<b>Frostline Curling — how to play</b><br>' +
+      'Aim with the mouse — hold to charge power, release to throw.<br>' +
+      'Hold the mouse button while the stone slides to sweep (faster, straighter).<br>' +
+      'H — this help · M — rink music on/off.<br>' +
+      'Closest stone to the button scores the end; the hammer team throws last.';
+    document.body.appendChild(helpEl);
+  } else {
+    helpEl.style.display = helpEl.style.display === 'none' ? '' : 'none';
+  }
+}
 
 function throwStone(team, aimX, power, curl) {
   const y0 = 690;
@@ -106,4 +128,5 @@ const startMusic = () => musicStart();
 window.addEventListener('pointerdown', startMusic, { once: true });
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') musicToggle();
+  if (e.code === 'KeyH') helpToggle();
 });

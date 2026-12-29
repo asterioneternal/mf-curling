@@ -53,6 +53,13 @@ function resolveCollisions(stones) {
       a.vx += (bvn - avn) * nx; a.vy += (bvn - avn) * ny;
       b.vx += (avn - bvn) * nx; b.vy += (avn - bvn) * ny;
       a.settled = false; b.settled = false;
+      // report each real impact (callers can attach a sound hook)
+      if (hooks.onCollide) {
+        const impact = Math.min(1, Math.abs(avn - bvn) / 14);
+        hooks.onCollide(impact);
+      }
     }
   }
 }
+
+export const hooks = { onCollide: null };
