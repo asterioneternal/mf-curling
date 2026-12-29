@@ -4,7 +4,8 @@ import { newMatch, deliver, nextThrower } from './world.js';
 import { stepStones } from './physics.js';
 import { draw } from './render.js';
 import { makeInput } from './input.js';
-import { stoneGrowl, brushHiss, chime } from './audio.js';
+import { stoneGrowl, brushHiss, chime, audio } from './audio.js';
+import { musicStart, musicToggle } from './music.js';
 
 const canvas = document.getElementById('ice');
 canvas.width = SHEET_W; canvas.height = SHEET_H;
@@ -99,3 +100,10 @@ function safeTick(t) {
   try { tick(t); } catch (err) { window.__frost.err = String(err && err.stack || err); }
 }
 requestAnimationFrame(safeTick);
+
+// the rink song: starts on the first click or keypress, M toggles it
+const startMusic = () => musicStart();
+window.addEventListener('pointerdown', startMusic, { once: true });
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyM') musicToggle();
+});
