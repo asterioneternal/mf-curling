@@ -71,7 +71,7 @@ function tick(t) {
     if (lead) {
       // brush trail follows the running stone; sweeping (boost) keeps the line bright
       m.brush.push({ x: lead.x, y: lead.y + STONE_R + 2, at: Date.now() });
-      if (m.brush.length > 160) m.brush.shift();
+      if (m.brush.length > 900) m.brush.shift();
     }
     if (!boosting) brushHiss(false);
     const settled = stepStones(m.stones, boosting ? 1.02 : 1.0);

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frostline Curling — autoshot</title>
+<style>
+  html,body{margin:0;background:#0e1720}
+  canvas{display:block;width:1280px;height:720px}
+</style>
+</head>
+<body>
+<canvas id="ice" width="1280" height="720"></canvas>
+<script>
+// Headless virtual-time shim: drive the game's rAF loop from timers so a
+// --virtual-time-budget run advances real frames before the screenshot fires.
+window.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 16);
+</script>
+<script type="module">
+// Deterministic play-test driver: seeds the match, throws a scripted end for
+// both teams on a fixed schedule, so headless screenshots land on real moments.
+import './src/main.js';
+
+const F = () => window.__frost;
+const at = (ms, fn) => setTimeout(() => { try { fn(); } catch (e) { document.title = 'ERR ' + e; } }, ms);
+
+function run(seed) {
+  const s = F().state;
+  import('./src/world.js').then(({ newMatch }) => {
+    s.m = newMatch(seed);
+    // a scripted end: Yetis (0) draw to the button, Foxes (1) guard and hit wide
+    const shots = [
+      [0, 640, 0.70,  0.10], [1, 640, 0.42, -0.60],
+      [0, 652, 0.72,  0.05], [1, 560, 0.30,  0.40],
+      [0, 628, 0.71, -0.05], [1, 700, 0.55, -0.30],
+      [0, 644, 0.73,  0.02], [1, 640, 0.85,  0.15],
+      [0, 636, 0.74,  0.00], [1, 664, 0.60, -0.10],
+      // end 2 opens while the scoreboard still shows the end-1 result
+      [0, 640, 0.70,  0.05],
+    ];
+    shots.forEach(([team, x, power, curl], i) => {
+      at(i < shots.length - 1 ? 1200 + i * 3800 : 42000, () => F().throwStone(team, x, power, curl));
+    });
+  });
+}
+at(300, () => run(1234));
+</script>
+</body>
+</html>

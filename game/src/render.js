@@ -85,7 +85,8 @@ function drawBrushTrail(ctx, m) {
   const now = performance.now();
   for (let i = 1; i < m.brush.length; i++) {
     const a = m.brush[i - 1], b = m.brush[i];
-    const age = Math.max(0, 1 - (now - b.at) / 1400);
+    // trail persists for the whole end: each shot's curved line stays readable on the ice
+    const age = Math.max(0, 1 - (now - b.at) / 20000);
     ctx.strokeStyle = `rgba(175, 222, 246, ${0.55 * age})`;
     ctx.lineWidth = 10;
     ctx.lineCap = 'round';
