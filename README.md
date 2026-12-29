@@ -1,8 +1,8 @@
 # Frostline Curling
 
-![curling](https://img.shields.io/badge/genre-curling%20sports%20sim-2e9bd6)
-![engine](https://img.shields.io/badge/engine-vanilla%20canvas%20ESM-5ec8ff)
-![license](https://img.shields.io/badge/license-MIT-green)
+[![make.fun · best-curling-game-20261228-2125](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+[![rank](https://make.fun/badge/best-curling-game-20261228-2125/asterioneternal/mf-curling/rank.svg)](https://make.fun/bounty/best-curling-game-20261228-2125/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+[![reward](https://make.fun/badge/best-curling-game-20261228-2125/asterioneternal/mf-curling/reward.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
 
 A 2D curling game for the desktop browser: a sheet seen from above, two teams of
 granite stones, a brushed line across the ice, and a full match with ends, hammer
