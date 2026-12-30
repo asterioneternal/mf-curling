@@ -58,8 +58,21 @@ function throwStone(team, aimX, power, curl) {
 }
 
 function aiThink() {
-  // pick a target: draw to the button most times, guard or peel sometimes
+  // strategic shot selection: takeout the opponent's shot stone, else draw/guard
+  const m = state.m;
+  const inHouse = m.stones
+    .filter(s => !s.out && Math.hypot(s.x - HOUSE_CX, s.y - HOUSE_CY) <= RING_R[0] + STONE_R * 0.5)
+    .map(s => ({ s, d: Math.hypot(s.x - HOUSE_CX, s.y - HOUSE_CY) }))
+    .sort((a, b) => a.d - b.d);
+  const shot = inHouse[0];
   const r = state.m.rng();
+  if (shot && shot.s.team === 0 && r < 0.55) {
+    // takeout: throw at the opponent's closest stone with enough weight to move it
+    const curl = (HOUSE_CX - shot.s.x) * 0.010;
+    throwStone(1, shot.s.x, 0.78, curl);
+    return;
+  }
+  // pick a target: draw to the button most times, guard or peel sometimes
   let tx = HOUSE_CX, ty = HOUSE_CY;
   if (r < 0.18) { tx = HOUSE_CX + (state.m.rng() - 0.5) * 180; ty = HOUSE_CY - 120; }   // guard
   else if (r < 0.30) { tx = HOUSE_CX + (state.m.rng() - 0.5) * 260; ty = HOUSE_CY + 40; } // wide corner
@@ -90,14 +103,24 @@ function tick(t) {
 
   if (m.phase === 'slide') {
     const boosting = state.sweepBoost || m.thrower === 1;
-    const lead = m.stones.find(s => !s.settled);
-    if (lead) {
-      // brush trail follows the running stone; sweeping (boost) keeps the line bright
-      m.brush.push({ x: lead.x, y: lead.y + STONE_R + 2, at: Date.now() });
-      if (m.brush.length > 900) m.brush.shift();
+    // deterministic fixed-timestep physics: one step per 16.667ms regardless of the
+    // display refresh rate, so 60Hz and 120Hz play exactly the same match
+    const now = t;
+    state.acc = (state.acc || 0) + Math.min(100, now - (state.lastT ?? now));
+    state.lastT = now;
+    const boost = boosting ? 1.02 : 1.0;
+    let settled = false;
+    while (state.acc >= 16.667) {
+      state.acc -= 16.667;
+      const lead = m.stones.find(s => !s.settled);
+      if (lead) {
+        // brush trail follows the running stone; sweeping (boost) keeps the line bright
+        m.brush.push({ x: lead.x, y: lead.y + STONE_R + 2, at: Date.now() });
+        if (m.brush.length > 900) m.brush.shift();
+      }
+      settled = stepStones(m.stones, boost) || settled;
     }
     if (!boosting) brushHiss(false);
-    const settled = stepStones(m.stones, boosting ? 1.02 : 1.0);
     if (settled) {
       // mark stones out of play (past the back line or off the sheet end)
       for (const s of m.stones) if (s.y > 660 || s.y < 40) s.out = true;
