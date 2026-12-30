@@ -164,7 +164,7 @@ function drawHud(ctx, m) {
     for (let i = 0; i < Math.min(m.endLog.length, 6); i++) {
       const e = m.endLog[m.endLog.length - 1 - i];
       const cx = lx + i * cw;
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillStyle = 'rgba(255,255,255,0.30)';
       ctx.fillRect(cx, ly, cw - 3, 16);
       if (e.team !== null) {
         ctx.fillStyle = TEAM_COLORS[e.team];
