@@ -69,6 +69,18 @@ function drawStones(ctx, m) {
     g.addColorStop(0, '#cfd6da'); g.addColorStop(1, '#8a949b');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(st.x, st.y, STONE_R, 0, Math.PI * 2); ctx.fill();
+    // granite flecks (deterministic per stone)
+    let fs = (st.seed ??= (Math.abs(Math.round(st.x * 97 + st.y * 31)) | 1));
+    for (let f = 0; f < 7; f++) {
+      fs = (fs * 1103515245 + 12345) & 0x7fffffff;
+      const a = fs / 0x7fffffff;
+      fs = (fs * 1103515245 + 12345) & 0x7fffffff;
+      const b = fs / 0x7fffffff;
+      const fx = st.x + (a * 2 - 1) * (STONE_R - 6), fy = st.y + (b * 2 - 1) * (STONE_R - 6);
+      if ((fx - st.x) ** 2 + (fy - st.y) ** 2 > (STONE_R - 7) ** 2) continue;
+      ctx.fillStyle = a > 0.5 ? 'rgba(60,70,78,0.45)' : 'rgba(240,244,247,0.55)';
+      ctx.beginPath(); ctx.arc(fx, fy, 1.2 + b * 1.6, 0, Math.PI * 2); ctx.fill();
+    }
     // team handle ring
     ctx.strokeStyle = TEAM_COLORS[st.team]; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(st.x, st.y, STONE_R - 4, 0, Math.PI * 2); ctx.stroke();
@@ -145,6 +157,28 @@ function drawHud(ctx, m) {
   ctx.font = 'bold 17px system-ui';
   ctx.fillText(`END ${Math.min(m.end, m.ends)}/${m.ends}`, SHEET_W / 2 - 58, 24);
   ctx.fillText(m.hammer === 0 ? 'hammer: Yetis' : 'hammer: Foxes', SHEET_W / 2 - 58, 46);
+  // classic curling line score: one cell per completed end
+  if (m.endLog.length) {
+    const cw = 26, lx = SHEET_W / 2 - 100, ly = 34;
+    ctx.font = 'bold 12px system-ui';
+    for (let i = 0; i < Math.min(m.endLog.length, 6); i++) {
+      const e = m.endLog[m.endLog.length - 1 - i];
+      const cx = lx + i * cw;
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(cx, ly, cw - 3, 16);
+      if (e.team !== null) {
+        ctx.fillStyle = TEAM_COLORS[e.team];
+        ctx.fillText(String(e.points), cx + 8, ly + 13);
+      } else {
+        ctx.fillStyle = '#7f97a6';
+        ctx.fillText('-', cx + 8, ly + 13);
+      }
+      ctx.fillStyle = '#7f97a6';
+      ctx.font = '10px system-ui';
+      ctx.fillText(String(e.end), cx + 8, ly - 2);
+      ctx.font = 'bold 12px system-ui';
+    }
+  }
   // status line under the board
   ctx.fillStyle = '#3a4c58'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center';
   ctx.fillText(m.message, SHEET_W / 2, 74);

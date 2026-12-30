@@ -19,6 +19,7 @@ export function newMatch(seed) {
     phase: 'aim',          // aim | slide | between | end | match
     message: 'End 1 — Ember Foxes throw first, Glacier Yetis hold the hammer',
     lastScored: null,
+    endLog: [],            // {end, team, points} per completed end, for the line score
   };
 }
 
@@ -51,6 +52,7 @@ export function endOfEnd(m) {
   const res = scoreEnd(m.stones);
   if (res.team !== null) m.scores[res.team] += res.points;
   m.lastScored = res;
+  m.endLog.push({ end: m.end, team: res.team, points: res.points });
   m.end++;
   m.stones = [];
   m.thrown = 0;
