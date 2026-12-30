@@ -90,14 +90,24 @@ function tick(t) {
 
   if (m.phase === 'slide') {
     const boosting = state.sweepBoost || m.thrower === 1;
-    const lead = m.stones.find(s => !s.settled);
-    if (lead) {
-      // brush trail follows the running stone; sweeping (boost) keeps the line bright
-      m.brush.push({ x: lead.x, y: lead.y + STONE_R + 2, at: Date.now() });
-      if (m.brush.length > 900) m.brush.shift();
+    // deterministic fixed-timestep physics: one step per 16.667ms regardless of the
+    // display refresh rate, so 60Hz and 120Hz play exactly the same match
+    const now = t;
+    state.acc = (state.acc || 0) + Math.min(100, now - (state.lastT ?? now));
+    state.lastT = now;
+    const boost = boosting ? 1.02 : 1.0;
+    let settled = false;
+    while (state.acc >= 16.667) {
+      state.acc -= 16.667;
+      const lead = m.stones.find(s => !s.settled);
+      if (lead) {
+        // brush trail follows the running stone; sweeping (boost) keeps the line bright
+        m.brush.push({ x: lead.x, y: lead.y + STONE_R + 2, at: Date.now() });
+        if (m.brush.length > 900) m.brush.shift();
+      }
+      settled = stepStones(m.stones, boost) || settled;
     }
     if (!boosting) brushHiss(false);
-    const settled = stepStones(m.stones, boosting ? 1.02 : 1.0);
     if (settled) {
       // mark stones out of play (past the back line or off the sheet end)
       for (const s of m.stones) if (s.y > 660 || s.y < 40) s.out = true;

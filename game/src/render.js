@@ -82,15 +82,25 @@ function drawStones(ctx, m) {
 }
 
 function drawBrushTrail(ctx, m) {
+  // batch by alpha bucket: 5 paths instead of one stroke per segment (up to 899)
   const now = performance.now();
+  const buckets = [];
   for (let i = 1; i < m.brush.length; i++) {
-    const a = m.brush[i - 1], b = m.brush[i];
-    // trail persists for the whole end: each shot's curved line stays readable on the ice
-    const age = Math.max(0, 1 - (now - b.at) / 20000);
-    ctx.strokeStyle = `rgba(175, 222, 246, ${0.55 * age})`;
-    ctx.lineWidth = 10;
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    const age = Math.max(0, 1 - (now - m.brush[i].at) / 20000);
+    if (age <= 0) continue;
+    const k = Math.min(4, (age * 5) | 0);
+    (buckets[k] ??= []).push(m.brush[i - 1], m.brush[i]);
+  }
+  ctx.lineWidth = 10;
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 5; k++) {
+    const pts = buckets[k];
+    if (!pts) continue;
+    ctx.strokeStyle = `rgba(175, 222, 246, ${0.55 * (k + 0.5) / 5})`;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j].x, pts[j].y);
+    ctx.stroke();
   }
 }
 
